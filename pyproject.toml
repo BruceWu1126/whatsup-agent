@@ -1,0 +1,62 @@
+# Project manifest, read by uv (dependency management, locking, running)
+# and by the uv_build backend (building the wheel and the sdist).
+# Spec: https://packaging.python.org/en/latest/specifications/pyproject-toml/
+
+[project]
+name = "whatsup-agent"
+# Single source of truth for the version. Change it with
+#   uv version --bump patch|minor|major
+# never by hand; the package reads it back at runtime (whatsup --version).
+version = "0.1.0"
+description = "Ask a local LLM (Ollama) why your machine is slow; answers are grounded in real system measurements obtained through tool calling."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Bingda WU" }]
+requires-python = ">=3.10"
+keywords = ["ollama", "llm", "tool-calling", "agent", "system-monitoring", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Monitoring",
+]
+# Runtime dependencies: ranges here (what we accept), exact versions and
+# hashes in uv.lock (what we actually got). Upper bounds stop a future
+# major release from silently breaking the build.
+dependencies = [
+    "ollama>=0.5,<1",   # official Ollama client: chat API with tool calling
+    "psutil>=6,<8",     # cross-platform memory / CPU / disk / process metrics
+]
+
+[project.urls]
+Repository = "https://github.com/YOUR-GITHUB-USERNAME/whatsup-agent"
+Issues = "https://github.com/YOUR-GITHUB-USERNAME/whatsup-agent/issues"
+
+# Console script: installing the wheel puts a `whatsup` command on the PATH.
+[project.scripts]
+whatsup = "whatsup.cli:main"
+
+# Development-only dependencies (PEP 735). Installed by `uv sync`,
+# never shipped in the wheel's metadata.
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[build-system]
+# uv's own build backend; the version range pins the backend itself,
+# so the wheel is built the same way on every machine.
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Import name differs from the distribution name (whatsup-agent).
+module-name = "whatsup"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

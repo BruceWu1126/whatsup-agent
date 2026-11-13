@@ -1,0 +1,11 @@
+# virtual environment created by `uv sync`
+.venv/
+# build outputs of `uv build`
+dist/
+build/
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# exported by the audit command (generated from uv.lock)
+requirements.txt
