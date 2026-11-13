@@ -1,0 +1,30 @@
+# Runs the same commands as the README on every push and pull request,
+# proving the build is replicable on a clean machine.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install locked dependencies
+        run: uv sync --locked --compile-bytecode
+      - name: Test
+        run: uv run pytest
+      - name: Audit runtime dependencies
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements.txt -o requirements.txt
+          uvx pip-audit -r requirements.txt --disable-pip
+      - name: Build wheel and sdist
+        run: uv build
+      - name: SBOM
+        run: uv export --locked --no-dev --format cyclonedx1.5 -o dist/sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
