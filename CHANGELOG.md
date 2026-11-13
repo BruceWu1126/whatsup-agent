@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-11-13
+
+### Fixed
+- Project URLs in the package metadata and README now point to the GitHub repository.
+
+### Changed
+- README shows a real run instead of a placeholder.
+
 ## [0.1.0] - 2026-11-13
 
 ### Added

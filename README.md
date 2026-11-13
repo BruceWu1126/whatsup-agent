@@ -6,13 +6,15 @@ measurements. `whatsup` gives an [Ollama](https://ollama.com) model one tool,
 biggest processes through [psutil](https://github.com/giampaolo/psutil). The
 model calls the tool, reads the numbers, and answers by quoting them.
 
-Shape of a run (tool calls go to stderr, the answer to stdout; numbers depend on your machine):
+A real run on my laptop (WSL2, model `qwen3.5:4b`; tool calls go to stderr, the answer to stdout):
 
 ```text
-$ whatsup "why is my machine slow right now?"
-[step 1] system_probe(aspect='memory') -> {"aspect": "memory", "total_gib": ..., "used_percent": ..., ...}
-[step 1] system_probe(aspect='cpu') -> {"aspect": "cpu", "logical_cpus": ..., "load_1m": ..., ...}
-<one to four sentences that quote those numbers and name the bottleneck>
+$ whatsup "why is my machine slow right now?" --think off
+[step 1] system_probe(aspect='memory') -> {"aspect": "memory", "total_gib": 15.43, "available_gib": 13.29, "used_percent": 13.8, "swap_total_gib": 4.0, "swap_used_percent": 0.0}
+[step 1] system_probe(aspect='cpu') -> {"aspect": "cpu", "logical_cpus": 32, "load_1m": 1.25, "load_5m": 0.35, "load_15m": 0.11, "load_per_cpu_1m": 0.04, "cpu_percent": 16.6}
+[step 1] system_probe(aspect='disk') -> {"aspect": "disk", "path": "/", "total_gib": 1006.85, "free_gib": 944.0, "used_percent": 1.2}
+[step 1] system_probe(aspect='processes') -> {"aspect": "processes", "top_by_memory": [{"pid": 1455, "name": "llama-server", "rss_mib": 1417.8}, {"pid": 389, "name": "dockerd", "rss_mib": 70.2}, {"pid": 197, "name": "ollama", "rss_mib": 57.8}, {"pid": 1416, "name": "whatsup", "rss_mib": 47.0}, {"pid": 264, "name": "containerd", "rss_mib": 43.5}]}
+Your memory is at only 13.9% utilization with 13.3 GB free, and your disk is extremely empty at 1.2%. Your CPU load per core (0.04) is far below the number of logical CPUs (32), meaning you are not CPU-bound. The process consuming the most memory is `llama-server` at ~14 GB, which fits easily within your total RAM; however, given that all metrics look fine for a machine with 15GB of RAM and no disk pressure, it is likely a software-specific latency issue rather than general resource exhaustion.
 ```
 
 It started as the `whatsup.sh` script of TFSD courses 1–2 and is now a
@@ -32,7 +34,7 @@ downloads that interpreter if it is missing.
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR-GITHUB-USERNAME/whatsup-agent.git
+git clone https://github.com/BruceWu1126/whatsup-agent.git
 cd whatsup-agent
 uv sync --locked                           # create .venv with the exact versions of uv.lock
 uv run pytest                              # 11 tests, no Ollama server needed

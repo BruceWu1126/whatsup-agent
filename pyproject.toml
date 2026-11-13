@@ -7,7 +7,7 @@ name = "whatsup-agent"
 # Single source of truth for the version. Change it with
 #   uv version --bump patch|minor|major
 # never by hand; the package reads it back at runtime (whatsup --version).
-version = "0.1.0"
+version = "0.1.1"
 description = "Ask a local LLM (Ollama) why your machine is slow; answers are grounded in real system measurements obtained through tool calling."
 readme = "README.md"
 license = "MIT"
@@ -33,8 +33,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/YOUR-GITHUB-USERNAME/whatsup-agent"
-Issues = "https://github.com/YOUR-GITHUB-USERNAME/whatsup-agent/issues"
+Repository = "https://github.com/BruceWu1126/whatsup-agent"
+Issues = "https://github.com/BruceWu1126/whatsup-agent/issues"
 
 # Console script: installing the wheel puts a `whatsup` command on the PATH.
 [project.scripts]
