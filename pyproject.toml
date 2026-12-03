@@ -44,7 +44,10 @@ whatsup = "whatsup.cli:main"
 # never shipped in the wheel's metadata.
 [dependency-groups]
 dev = [
-    "pytest>=8",
+    "mypy>=2.4",          # static type checker (configured in [tool.mypy])
+    "pytest>=8",          # test runner
+    "ruff>=0.17",         # linter + formatter (configured in [tool.ruff])
+    "types-psutil>=7",    # type stubs: psutil ships no type information of its own
 ]
 
 [build-system]
@@ -56,6 +59,45 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 # Import name differs from the distribution name (whatsup-agent).
 module-name = "whatsup"
+
+# ---------------------------------------------------------------------------
+# Static analysis. Run both with:
+#   uv run ruff check . && uv run ruff format --check . && uv run mypy
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 120
+# Python version of the generated fixes; matches requires-python.
+target-version = "py310"
+
+[tool.ruff.lint]
+# Rule families (https://docs.astral.sh/ruff/rules/):
+select = [
+    "E", "W",   # pycodestyle: PEP 8 errors and warnings
+    "F",        # pyflakes: unused imports and variables, undefined names
+    "I",        # isort: import order
+    "B",        # flake8-bugbear: likely bugs (mutable defaults, bare except...)
+    "UP",       # pyupgrade: modern syntax for the target Python version
+    "SIM",      # flake8-simplify: simpler equivalent code
+    "C4",       # flake8-comprehensions
+    "RET",      # flake8-return: inconsistent or useless returns
+    "N",        # pep8-naming
+    "PT",       # flake8-pytest-style
+    "RUF",      # Ruff's own rules
+]
+
+[tool.ruff.format]
+# Same style as Black; `ruff format` rewrites the files, `--check` only reports.
+docstring-code-format = true
+
+[tool.mypy]
+# Type-check the package (the tests are checked by pytest, not by mypy).
+files = ["src"]
+python_version = "3.10"
+# strict = every function annotated, no implicit Any, no unused ignores.
+strict = true
+warn_unreachable = true
+pretty = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
