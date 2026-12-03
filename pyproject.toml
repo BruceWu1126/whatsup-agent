@@ -45,6 +45,7 @@ whatsup = "whatsup.cli:main"
 [dependency-groups]
 dev = [
     "mypy>=2.4",          # static type checker (configured in [tool.mypy])
+    "pre-commit>=4",      # git hooks from .pre-commit-config.yaml
     "pytest>=8",          # test runner
     "ruff>=0.17",         # linter + formatter (configured in [tool.ruff])
     "types-psutil>=7",    # type stubs: psutil ships no type information of its own
