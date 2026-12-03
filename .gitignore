@@ -7,5 +7,10 @@ build/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# coverage data of `pytest --cov`
+.coverage
+htmlcov/
 # exported by the audit command (generated from uv.lock)
 requirements.txt

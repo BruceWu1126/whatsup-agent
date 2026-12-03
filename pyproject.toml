@@ -47,6 +47,7 @@ dev = [
     "mypy>=2.4",          # static type checker (configured in [tool.mypy])
     "pre-commit>=4",      # git hooks from .pre-commit-config.yaml
     "pytest>=8",          # test runner
+    "pytest-cov>=7",      # coverage report: uv run pytest --cov
     "ruff>=0.17",         # linter + formatter (configured in [tool.ruff])
     "types-psutil>=7",    # type stubs: psutil ships no type information of its own
 ]
@@ -103,5 +104,18 @@ warn_unreachable = true
 pretty = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-q"
+# tests/ holds the unit tests; src/ is collected for the examples written in
+# docstrings (doctest), so the documentation cannot drift from the code.
+testpaths = ["tests", "src"]
+addopts = "-q --doctest-modules"
+# A test marked xfail(strict=True) that starts passing fails the run: the
+# marker must then be removed.
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["whatsup"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
