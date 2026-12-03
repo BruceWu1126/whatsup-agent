@@ -23,10 +23,12 @@ class FakeClient:
 
 
 def test_loop_runs_requested_tool_and_returns_final_answer():
-    client = FakeClient([
-        Message(role="assistant", content="", tool_calls=[tool_call("system_probe", aspect="memory")]),
-        Message(role="assistant", content="Memory is fine."),
-    ])
+    client = FakeClient(
+        [
+            Message(role="assistant", content="", tool_calls=[tool_call("system_probe", aspect="memory")]),
+            Message(role="assistant", content="Memory is fine."),
+        ]
+    )
     lines = []
     answer = ask("why slow?", model="fake", client=client, log=lines.append)
 
@@ -39,10 +41,12 @@ def test_loop_runs_requested_tool_and_returns_final_answer():
 
 
 def test_bad_tool_arguments_are_reported_to_the_model():
-    client = FakeClient([
-        Message(role="assistant", content="", tool_calls=[tool_call("system_probe", aspect="gpu")]),
-        Message(role="assistant", content="ok"),
-    ])
+    client = FakeClient(
+        [
+            Message(role="assistant", content="", tool_calls=[tool_call("system_probe", aspect="gpu")]),
+            Message(role="assistant", content="ok"),
+        ]
+    )
     ask(model="fake", client=client)
     assert "error" in json.loads(client.calls[1][-1]["content"])
 

@@ -70,7 +70,9 @@ def ask(
             name = call.function.name
             arguments = dict(call.function.arguments or {})
             result = _call_tool(name, arguments)
-            log(f"[step {step}] {name}({', '.join(f'{k}={v!r}' for k, v in arguments.items())}) -> {json.dumps(result)}")
+            log(
+                f"[step {step}] {name}({', '.join(f'{k}={v!r}' for k, v in arguments.items())}) -> {json.dumps(result)}"
+            )
             messages.append({"role": "tool", "tool_name": name, "content": json.dumps(result)})
 
     return f"No final answer after {max_steps} model calls (the model kept requesting tools)."
