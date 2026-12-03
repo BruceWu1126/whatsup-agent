@@ -7,14 +7,22 @@ plain numbers it can quote, and the user can check them against
 
 from __future__ import annotations
 
+import logging
 import os
+import time
 from collections.abc import Callable
 from typing import Any
 
 import psutil
 
+log = logging.getLogger(__name__)
+
 GIB = 1024**3
 MIB = 1024**2
+
+
+class ProbeError(RuntimeError):
+    """A measurement failed: missing path, permission denied, ..."""
 
 
 def _round(value: float, digits: int = 2) -> float:
@@ -63,20 +71,31 @@ def probe_disk(path: str = "/") -> dict[str, Any]:
 def probe_processes(limit: int = 5) -> dict[str, Any]:
     """The `limit` processes using the most resident memory (RSS)."""
     rows = []
+    skipped = 0
     for proc in psutil.process_iter(["pid", "name", "memory_info"]):
         info = proc.info
         mem = info.get("memory_info")
         if mem is None:  # access denied or process vanished
+            skipped += 1
             continue
         rows.append({"pid": info["pid"], "name": info.get("name") or "?", "rss_mib": _round(mem.rss / MIB, 1)})
+    if skipped:
+        log.debug("skipped %d of %d processes (access denied or already exited)", skipped, skipped + len(rows))
     rows.sort(key=lambda row: row["rss_mib"], reverse=True)
     return {"top_by_memory": rows[:limit]}
+
+
+def _probe_configured_disk() -> dict[str, Any]:
+    path = os.environ.get("WHATSUP_DISK_PATH", "/")
+    if path != "/":
+        log.debug("measuring the file system of %s (from $WHATSUP_DISK_PATH)", path)
+    return probe_disk(path)
 
 
 PROBES: dict[str, Callable[[], dict[str, Any]]] = {
     "memory": probe_memory,
     "cpu": probe_cpu,
-    "disk": lambda: probe_disk(os.environ.get("WHATSUP_DISK_PATH", "/")),
+    "disk": _probe_configured_disk,
     "processes": probe_processes,
 }
 
@@ -84,12 +103,22 @@ ASPECTS = tuple(PROBES)
 
 
 def system_probe(aspect: str) -> dict[str, Any]:
-    """Measure one aspect of the machine: memory, cpu, disk or processes."""
+    """Measure one aspect of the machine: memory, cpu, disk or processes.
+
+    Raises ValueError for an unknown aspect (the caller's mistake) and
+    ProbeError when the measurement itself fails (the machine's answer).
+    """
     try:
         probe = PROBES[aspect]
     except KeyError:
         raise ValueError(f"unknown aspect {aspect!r}; expected one of {', '.join(ASPECTS)}") from None
-    return {"aspect": aspect, **probe()}
+    started = time.perf_counter()
+    try:
+        values = probe()
+    except (OSError, psutil.Error) as exc:
+        raise ProbeError(f"{aspect} measurement failed: {exc}") from exc
+    log.debug("measured %s in %.1f ms: %s", aspect, (time.perf_counter() - started) * 1000, values)
+    return {"aspect": aspect, **values}
 
 
 # JSON schema of the tool, in the format the Ollama chat API expects.

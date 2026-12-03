@@ -85,6 +85,8 @@ select = [
     "N",        # pep8-naming
     "PT",       # flake8-pytest-style
     "RUF",      # Ruff's own rules
+    "LOG",      # flake8-logging: getLogger(__name__), no deprecated warn()...
+    "G",        # flake8-logging-format: lazy %s arguments, never f-strings in log calls
 ]
 
 [tool.ruff.format]

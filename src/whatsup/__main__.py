@@ -2,4 +2,5 @@
 
 from whatsup.cli import main
 
-raise SystemExit(main())
+if __name__ == "__main__":  # not when the module is only imported (doctest collection)
+    raise SystemExit(main())

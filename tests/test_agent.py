@@ -1,6 +1,7 @@
 """Test the tool loop with a scripted fake client: no Ollama server needed."""
 
 import json
+import logging
 
 from ollama import ChatResponse, Message
 
@@ -22,22 +23,22 @@ class FakeClient:
         return ChatResponse(model=model, message=self.replies.pop(0))
 
 
-def test_loop_runs_requested_tool_and_returns_final_answer():
+def test_loop_runs_requested_tool_and_returns_final_answer(caplog):
+    caplog.set_level(logging.INFO, logger="whatsup")
     client = FakeClient(
         [
             Message(role="assistant", content="", tool_calls=[tool_call("system_probe", aspect="memory")]),
             Message(role="assistant", content="Memory is fine."),
         ]
     )
-    lines = []
-    answer = ask("why slow?", model="fake", client=client, log=lines.append)
+    answer = ask("why slow?", model="fake", client=client)
 
     assert answer == "Memory is fine."
     assert len(client.calls) == 2
     tool_message = client.calls[1][-1]
     assert tool_message["role"] == "tool"
     assert json.loads(tool_message["content"])["aspect"] == "memory"
-    assert "system_probe(aspect='memory')" in lines[0]
+    assert "[step 1] system_probe(aspect='memory') -> " in caplog.messages[0]
 
 
 def test_bad_tool_arguments_are_reported_to_the_model():
