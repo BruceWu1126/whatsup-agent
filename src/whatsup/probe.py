@@ -159,11 +159,13 @@ def system_probe(aspect: str) -> dict[str, Any]:
     """Measure one aspect of the machine: the tool the model calls.
 
     Args:
-        aspect: one of `ASPECTS`.
+        aspect: one of `ASPECTS`. Models do not always respect the schema,
+            so the case and the surrounding spaces are ignored.
 
     Returns:
-        `{"aspect": aspect}` followed by the values of the matching probe
-        (`probe_memory`, `probe_cpu`, `probe_disk` or `probe_processes`).
+        `{"aspect": name}`, with the normalised name, followed by the values
+        of the matching probe (`probe_memory`, `probe_cpu`, `probe_disk` or
+        `probe_processes`).
 
     Raises:
         ValueError: unknown `aspect`: the caller's mistake, which the model
@@ -171,20 +173,23 @@ def system_probe(aspect: str) -> dict[str, Any]:
         ProbeError: the measurement itself failed.
 
     Example:
-        >>> system_probe("disk")["aspect"]
+        >>> system_probe(" Disk ")["aspect"]
         'disk'
     """
+    name = aspect.strip().lower()
     try:
-        probe = PROBES[aspect]
+        probe = PROBES[name]
     except KeyError:
         raise ValueError(f"unknown aspect {aspect!r}; expected one of {', '.join(ASPECTS)}") from None
+    if name != aspect:
+        log.debug("aspect %r read as %r", aspect, name)
     started = time.perf_counter()
     try:
         values = probe()
     except (OSError, psutil.Error) as exc:
-        raise ProbeError(f"{aspect} measurement failed: {exc}") from exc
-    log.debug("measured %s in %.1f ms: %s", aspect, (time.perf_counter() - started) * 1000, values)
-    return {"aspect": aspect, **values}
+        raise ProbeError(f"{name} measurement failed: {exc}") from exc
+    log.debug("measured %s in %.1f ms: %s", name, (time.perf_counter() - started) * 1000, values)
+    return {"aspect": name, **values}
 
 
 TOOL_SCHEMA: dict[str, Any] = {

@@ -17,6 +17,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Google-style docstrings and an API reference generated with pdoc.
 - SPDX licence headers, CONTRIBUTING.md, a tutorial and a build/release how-to.
 
+### Fixed
+- `system_probe` accepts aspect names in any case and with surrounding
+  spaces (`" CPU"`): a model that ignored the schema got an error instead
+  of the measurement.
+
 ### Changed
 - The tool-call trace is now INFO log records on stderr instead of prints.
 - The README is shorter: build and release details moved to

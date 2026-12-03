@@ -108,7 +108,6 @@ def test_loop_stops_after_max_steps_with_a_warning(caplog):
     assert "no final answer after 3 model calls" in caplog.text
 
 
-@pytest.mark.xfail(reason="known bug: aspect names are case-sensitive, a model may send ' CPU'")
 def test_aspect_names_from_the_model_are_case_insensitive():
     client = FakeClient(
         [

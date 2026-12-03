@@ -31,6 +31,13 @@ def test_memory_percentages_are_in_range():
     assert result["available_gib"] <= result["total_gib"]
 
 
+@pytest.mark.parametrize("aspect", ["CPU", " cpu", "Cpu\n"])
+def test_aspect_case_and_surrounding_spaces_are_ignored(aspect, caplog):
+    caplog.set_level(logging.DEBUG, logger="whatsup")
+    assert system_probe(aspect)["aspect"] == "cpu"
+    assert f"aspect {aspect!r} read as 'cpu'" in caplog.text
+
+
 def test_unknown_aspect_is_rejected():
     with pytest.raises(ValueError, match="unknown aspect"):
         system_probe("gpu")
