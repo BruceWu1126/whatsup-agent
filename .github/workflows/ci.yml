@@ -14,6 +14,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Install locked dependencies
         run: uv sync --locked --compile-bytecode
+      - name: Static analysis (lint, format, types)
+        run: |
+          uv run ruff check --output-format=github .
+          uv run ruff format --check .
+          uv run mypy
       - name: Test
         run: uv run pytest
       - name: Audit runtime dependencies
