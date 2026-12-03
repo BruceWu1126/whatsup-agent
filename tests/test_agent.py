@@ -106,3 +106,16 @@ def test_loop_stops_after_max_steps_with_a_warning(caplog):
     assert result.startswith("No final answer after 3 model calls")
     assert len(client.calls) == 3
     assert "no final answer after 3 model calls" in caplog.text
+
+
+@pytest.mark.xfail(reason="known bug: aspect names are case-sensitive, a model may send ' CPU'")
+def test_aspect_names_from_the_model_are_case_insensitive():
+    client = FakeClient(
+        [
+            calls(tool_call("system_probe", aspect="memory"), tool_call("system_probe", aspect=" CPU")),
+            answer("ok"),
+        ]
+    )
+    ask(model="fake", client=client)
+    results = [json.loads(m["content"]) for m in client.tool_results(1)]
+    assert [result.get("aspect") for result in results] == ["memory", "cpu"]
