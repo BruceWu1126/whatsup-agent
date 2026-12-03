@@ -48,6 +48,7 @@ whatsup = "whatsup.cli:main"
 [dependency-groups]
 dev = [
     "mypy>=2.4",          # static type checker (configured in [tool.mypy])
+    "pdoc>=16",           # API reference from the docstrings: see README, Documentation
     "pre-commit>=4",      # git hooks from .pre-commit-config.yaml
     "pytest>=8",          # test runner
     "pytest-cov>=7",      # coverage report: uv run pytest --cov
@@ -91,7 +92,14 @@ select = [
     "RUF",      # Ruff's own rules
     "LOG",      # flake8-logging: getLogger(__name__), no deprecated warn()...
     "G",        # flake8-logging-format: lazy %s arguments, never f-strings in log calls
+    "D",        # pydocstyle: every public module, class and function has a docstring
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"   # Args: / Returns: / Raises: sections, read by pdoc
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]      # test names already say what they check
 
 [tool.ruff.format]
 # Same style as Black; `ruff format` rewrites the files, `--check` only reports.

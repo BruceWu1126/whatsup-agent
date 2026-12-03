@@ -1,7 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Bingda WU
 # SPDX-License-Identifier: MIT
 
-"""The tool-calling loop: model asks for measurements, we run them, model answers."""
+"""The tool-calling loop: the model asks for measurements, we run them, the model answers.
+
+`ask` sends the question to an Ollama model together with the description of
+one tool, `whatsup.probe.system_probe`. While the model replies with tool
+calls, the loop runs them and sends the results back; the first reply without
+tool calls is the answer.
+
+Logging (logger `whatsup.agent`): INFO for each tool call and the final
+summary, WARNING when the answer should not be trusted, ERROR when a
+measurement fails, DEBUG for what is sent to the model.
+"""
 
 from __future__ import annotations
 
@@ -23,11 +33,18 @@ SYSTEM_PROMPT = (
     "suggest one concrete action. Answer in at most four sentences."
 )
 
+"""First message of every conversation: forces the model to measure before it answers."""
+
 DEFAULT_QUESTION = "Why is my machine slow right now?"
+"""Question asked when the user gives none."""
 
 
 class ChatClient(Protocol):
-    """The subset of ollama.Client this module needs (makes testing easy)."""
+    """What `ask` needs from a client: the `chat` method of `ollama.Client`.
+
+    Any object with this method works, which is how the tests replace the
+    model with a scripted fake.
+    """
 
     def chat(
         self,
@@ -36,14 +53,24 @@ class ChatClient(Protocol):
         *,
         tools: Sequence[Any] | None = None,
         think: bool | None = None,
-    ) -> Any: ...
+    ) -> Any:
+        """Send the conversation to `model`; return a response with a `message`."""
+        ...
 
 
 def format_call(name: str, arguments: Mapping[str, Any]) -> str:
-    """Write a tool call the way a Python call looks.
+    """Write a tool call the way a Python call looks, for the logs.
 
-    >>> format_call("system_probe", {"aspect": "memory"})
-    "system_probe(aspect='memory')"
+    Args:
+        name: name of the tool.
+        arguments: arguments the model gave, by name.
+
+    Returns:
+        The call as text.
+
+    Example:
+        >>> format_call("system_probe", {"aspect": "memory"})
+        "system_probe(aspect='memory')"
     """
     return f"{name}({', '.join(f'{key}={value!r}' for key, value in arguments.items())})"
 
@@ -71,11 +98,37 @@ def ask(
     max_steps: int = 6,
     think: bool | None = None,
 ) -> str:
-    """Run the loop and return the model's final answer.
+    """Ask the model a question and let it measure the machine before it answers.
 
-    Each step sends the conversation to the model. If it requests tools, we run
-    them, append the results as `tool` messages and loop; otherwise its text is
-    the answer. `max_steps` bounds the number of model calls.
+    Each step sends the whole conversation to the model. If it requests
+    tools, they run, their results are appended as `tool` messages, and the
+    loop goes on; otherwise the model's text is the answer. A tool that fails
+    does not stop the loop: the error is sent to the model as the result.
+
+    Args:
+        question: what the user wants to know.
+        model: name of an Ollama model that supports tool calling.
+        client: the client to talk to; by default an `ollama.Client`, which
+            reads the server address from `OLLAMA_HOST`.
+        max_steps: maximum number of model calls.
+        think: force the model's thinking mode on or off; `None` lets the
+            model choose.
+
+    Returns:
+        The model's final answer, stripped; or a message saying that there
+        was no answer after `max_steps` model calls.
+
+    Raises:
+        ConnectionError: the Ollama server cannot be reached.
+        ollama.ResponseError: the server refused the request (unknown
+            model, model without tool support, ...).
+
+    Example:
+        ```python
+        from whatsup.agent import ask
+
+        print(ask("Is the disk full?", model="qwen3.5:4b"))
+        ```
     """
     if client is None:
         from ollama import Client  # imported lazily so tests need no server

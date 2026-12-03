@@ -25,6 +25,8 @@ jobs:
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements.txt -o requirements.txt
           uvx pip-audit -r requirements.txt --disable-pip
+      - name: Build the API reference from the docstrings
+        run: uv run pdoc -d google --no-include-undocumented -o site whatsup
       - name: Build wheel and sdist
         run: uv build
       - name: SBOM
@@ -33,3 +35,7 @@ jobs:
         with:
           name: dist
           path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-reference
+          path: site/

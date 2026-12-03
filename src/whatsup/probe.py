@@ -3,9 +3,18 @@
 
 """Read-only system measurements, exposed to the model as one tool.
 
-Every function returns a small JSON-serialisable dict, so the model sees
-plain numbers it can quote, and the user can check them against
-`free -h`, `df -h /`, `uptime` and `ps`.
+Every probe returns a small JSON-serialisable dict, so the model sees plain
+numbers it can quote, and the user can check them against `free -h`,
+`df -h /`, `uptime` and `ps`. The model reaches them through one entry
+point, `system_probe`, described to it by `TOOL_SCHEMA`.
+
+Example:
+    ```python
+    from whatsup.probe import system_probe
+
+    system_probe("memory")
+    # {'aspect': 'memory', 'total_gib': 15.43, 'used_percent': 13.8, ...}
+    ```
 """
 
 from __future__ import annotations
@@ -21,11 +30,17 @@ import psutil
 log = logging.getLogger(__name__)
 
 GIB = 1024**3
+"""Bytes in a gibibyte: sizes are reported in GiB, like `free -h`."""
 MIB = 1024**2
+"""Bytes in a mebibyte: process memory is reported in MiB."""
 
 
 class ProbeError(RuntimeError):
-    """A measurement failed: missing path, permission denied, ..."""
+    """A measurement failed: missing path, permission denied, ...
+
+    The original exception (an `OSError` or a `psutil.Error`) is kept as
+    `__cause__`.
+    """
 
 
 def _round(value: float, digits: int = 2) -> float:
@@ -33,7 +48,12 @@ def _round(value: float, digits: int = 2) -> float:
 
 
 def probe_memory() -> dict[str, Any]:
-    """RAM and swap usage."""
+    """Measure RAM and swap usage.
+
+    Returns:
+        `total_gib` and `available_gib` (RAM, in GiB), `used_percent`,
+        `swap_total_gib` and `swap_used_percent`.
+    """
     vm = psutil.virtual_memory()
     swap = psutil.swap_memory()
     return {
@@ -46,7 +66,13 @@ def probe_memory() -> dict[str, Any]:
 
 
 def probe_cpu() -> dict[str, Any]:
-    """Load average (1/5/15 min) and how it compares to the number of CPUs."""
+    """Measure the load average and compare it to the number of CPUs.
+
+    Returns:
+        `logical_cpus`, `load_1m`, `load_5m` and `load_15m` (runnable tasks,
+        averaged over 1, 5 and 15 minutes), `load_per_cpu_1m` (above 1.0 the
+        machine is CPU-bound) and `cpu_percent` (sampled over 0.3 s).
+    """
     load1, load5, load15 = psutil.getloadavg()
     cpus = psutil.cpu_count(logical=True) or 1
     return {
@@ -61,7 +87,17 @@ def probe_cpu() -> dict[str, Any]:
 
 
 def probe_disk(path: str = "/") -> dict[str, Any]:
-    """Usage of the file system that contains `path`."""
+    """Measure the file system that contains `path`.
+
+    Args:
+        path: any path on the file system to measure.
+
+    Returns:
+        `path`, `total_gib`, `free_gib` and `used_percent`.
+
+    Raises:
+        FileNotFoundError: `path` does not exist.
+    """
     usage = psutil.disk_usage(path)
     return {
         "path": path,
@@ -72,7 +108,18 @@ def probe_disk(path: str = "/") -> dict[str, Any]:
 
 
 def probe_processes(limit: int = 5) -> dict[str, Any]:
-    """The `limit` processes using the most resident memory (RSS)."""
+    """Find the processes that use the most memory.
+
+    Processes that cannot be read (access denied, or exited during the scan)
+    are skipped, and their number is logged at DEBUG level.
+
+    Args:
+        limit: how many processes to return.
+
+    Returns:
+        `top_by_memory`: up to `limit` dicts with `pid`, `name` and
+        `rss_mib` (resident memory, in MiB), largest first.
+    """
     rows = []
     skipped = 0
     for proc in psutil.process_iter(["pid", "name", "memory_info"]):
@@ -101,15 +148,31 @@ PROBES: dict[str, Callable[[], dict[str, Any]]] = {
     "disk": _probe_configured_disk,
     "processes": probe_processes,
 }
+"""The probe that measures each aspect. The disk probe measures `/`, or the
+path in the `WHATSUP_DISK_PATH` environment variable."""
 
 ASPECTS = tuple(PROBES)
+"""The aspects `system_probe` accepts: `memory`, `cpu`, `disk`, `processes`."""
 
 
 def system_probe(aspect: str) -> dict[str, Any]:
-    """Measure one aspect of the machine: memory, cpu, disk or processes.
+    """Measure one aspect of the machine: the tool the model calls.
 
-    Raises ValueError for an unknown aspect (the caller's mistake) and
-    ProbeError when the measurement itself fails (the machine's answer).
+    Args:
+        aspect: one of `ASPECTS`.
+
+    Returns:
+        `{"aspect": aspect}` followed by the values of the matching probe
+        (`probe_memory`, `probe_cpu`, `probe_disk` or `probe_processes`).
+
+    Raises:
+        ValueError: unknown `aspect`: the caller's mistake, which the model
+            can correct.
+        ProbeError: the measurement itself failed.
+
+    Example:
+        >>> system_probe("disk")["aspect"]
+        'disk'
     """
     try:
         probe = PROBES[aspect]
@@ -124,7 +187,6 @@ def system_probe(aspect: str) -> dict[str, Any]:
     return {"aspect": aspect, **values}
 
 
-# JSON schema of the tool, in the format the Ollama chat API expects.
 TOOL_SCHEMA: dict[str, Any] = {
     "type": "function",
     "function": {
@@ -143,3 +205,5 @@ TOOL_SCHEMA: dict[str, Any] = {
         },
     },
 }
+"""How the model sees `system_probe`: a JSON schema in the format of the
+Ollama chat API (`tools=[TOOL_SCHEMA]`). Its `enum` is `ASPECTS`."""

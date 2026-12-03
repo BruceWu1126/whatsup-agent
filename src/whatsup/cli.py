@@ -4,7 +4,11 @@
 """Command-line entry point: `whatsup [QUESTION] [options]`.
 
 This is the only module that configures logging: the library modules only
-create loggers, and the application decides where the records go.
+create loggers, and the application decides where the records go. Run
+`whatsup --help` for the options.
+
+Exit codes: 0 success, 1 error (refused request, failed measurement,
+unexpected exception), 2 Ollama unreachable or invalid options.
 """
 
 from __future__ import annotations
@@ -24,9 +28,12 @@ from whatsup.probe import ASPECTS, ProbeError, system_probe
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = os.environ.get("WHATSUP_MODEL", "qwen3.5:4b")
+"""Model used without `--model`: `$WHATSUP_MODEL`, else `qwen3.5:4b`."""
 
 CONSOLE_FORMAT = "%(levelname)-8s %(name)s: %(message)s"
+"""Format of the log lines on stderr."""
 FILE_FORMAT = "%(asctime)s %(levelname)-8s %(name)s (%(filename)s:%(lineno)d) %(message)s"
+"""Format of the log lines in `--log-file`: with time, file and line number."""
 
 
 def configure_logging(console_level: int = logging.INFO, log_file: str | None = None) -> None:
@@ -34,7 +41,13 @@ def configure_logging(console_level: int = logging.INFO, log_file: str | None = 
 
     Only the `whatsup` logger is configured. Libraries (httpx, ollama) keep the
     root logger's default WARNING threshold, so `-v` shows our debug details
-    without the HTTP traces of every request.
+    without the HTTP traces of every request. Calling it again replaces the
+    previous configuration.
+
+    Args:
+        console_level: lowest level printed on stderr (`logging.INFO`...).
+        log_file: if given, every record from DEBUG up is appended to this
+            file, with timestamps and line numbers.
     """
     logger = logging.getLogger("whatsup")
     for handler in logger.handlers[:]:  # calling twice must not duplicate the lines
@@ -55,6 +68,11 @@ def configure_logging(console_level: int = logging.INFO, log_file: str | None = 
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Describe the command-line options.
+
+    Returns:
+        The parser used by `main`.
+    """
     parser = argparse.ArgumentParser(
         prog="whatsup",
         description="Ask a local Ollama model why this machine is slow. "
@@ -92,6 +110,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run the `whatsup` command.
+
+    Args:
+        argv: the arguments, without the program name; `None` reads
+            `sys.argv`.
+
+    Returns:
+        The exit code (see the module documentation).
+    """
     args = build_parser().parse_args(argv)
     level = logging.WARNING if args.quiet else logging.DEBUG if args.verbose else logging.INFO
     configure_logging(level, args.log_file)
