@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Protocol
+from collections.abc import Callable, Sequence
+from typing import Any, Protocol
 
 from whatsup.probe import TOOL_SCHEMA, system_probe
 
@@ -20,7 +21,14 @@ DEFAULT_QUESTION = "Why is my machine slow right now?"
 class ChatClient(Protocol):
     """The subset of ollama.Client this module needs (makes testing easy)."""
 
-    def chat(self, model: str, messages: list[Any], **kwargs: Any) -> Any: ...
+    def chat(
+        self,
+        model: str = "",
+        messages: Sequence[Any] | None = None,
+        *,
+        tools: Sequence[Any] | None = None,
+        think: bool | None = None,
+    ) -> Any: ...
 
 
 def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
