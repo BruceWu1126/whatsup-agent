@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """The tool-calling loop, driven by a scripted fake client: no model, no Ollama server."""
 
 import json

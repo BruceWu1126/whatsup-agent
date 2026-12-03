@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """whatsup: ask a local LLM why your machine is slow, with real measurements."""
 
 import logging

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """system_probe and the measurements behind it.
 
 The first tests read the real machine and only check shapes and ranges; the

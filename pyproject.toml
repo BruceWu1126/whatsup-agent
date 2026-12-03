@@ -10,6 +10,9 @@ name = "whatsup-agent"
 version = "0.1.1"
 description = "Ask a local LLM (Ollama) why your machine is slow; answers are grounded in real system measurements obtained through tool calling."
 readme = "README.md"
+# SPDX licence expression (PEP 639): tools read it from the wheel's metadata.
+# The full text is in LICENSE, and every source file starts with an
+# `SPDX-License-Identifier: MIT` line (checked by a pre-commit hook).
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Bingda WU" }]

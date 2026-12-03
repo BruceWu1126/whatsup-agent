@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """Command-line entry point: `whatsup [QUESTION] [options]`.
 
 This is the only module that configures logging: the library modules only

@@ -41,6 +41,12 @@ repos:
         language: system
         types: [python]
         pass_filenames: false # mypy reads `files` from pyproject.toml
+      - id: spdx-header
+        name: every Python file declares its licence (SPDX)
+        language: pygrep
+        entry: "^# SPDX-License-Identifier: MIT$"
+        args: [--negate] # fail when a file does NOT contain the line
+        types: [python]
       - id: uv-lock-check
         name: uv.lock is up to date with pyproject.toml
         entry: uv lock --check

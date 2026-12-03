@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """A scripted stand-in for the Ollama client: the agent is tested without a model or a server."""
 
 from ollama import ChatResponse, Message

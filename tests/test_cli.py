@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """The command line: exit codes, what goes to stdout and stderr, and the logging options."""
 
 import functools

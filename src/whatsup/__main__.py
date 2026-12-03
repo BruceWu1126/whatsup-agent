@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """Allow `python -m whatsup`."""
 
 from whatsup.cli import main

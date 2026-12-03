@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """Read-only system measurements, exposed to the model as one tool.
 
 Every function returns a small JSON-serialisable dict, so the model sees

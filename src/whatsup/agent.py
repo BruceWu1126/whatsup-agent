@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Bingda WU
+# SPDX-License-Identifier: MIT
+
 """The tool-calling loop: model asks for measurements, we run them, model answers."""
 
 from __future__ import annotations
