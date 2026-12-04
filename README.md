@@ -15,14 +15,16 @@ It is for anyone who wants a quick, explained diagnosis of a Linux machine
 on your machine, and every number it quotes comes from a measurement.
 
 <!-- example-run:start -->
-Shape of a run (tool calls are logged on stderr, the answer goes to stdout; numbers depend on your machine):
+A real run on my laptop (WSL2, model `qwen3.5:4b`; tool calls are logged on stderr, the answer goes to stdout):
 
 ```text
-$ whatsup "why is my machine slow right now?"
-INFO     whatsup.agent: [step 1] system_probe(aspect='memory') -> {"aspect": "memory", "total_gib": ..., "used_percent": ..., ...}
-INFO     whatsup.agent: [step 1] system_probe(aspect='cpu') -> {"aspect": "cpu", "logical_cpus": ..., "load_1m": ..., ...}
-INFO     whatsup.agent: answer after 2 model call(s) and 2 tool call(s) in ... s
-<one to four sentences that quote those numbers and name the bottleneck>
+$ whatsup "why is my machine slow right now?" --think off
+INFO     whatsup.agent: [step 1] system_probe(aspect='memory') -> {"aspect": "memory", "total_gib": 15.43, "available_gib": 8.86, "used_percent": 42.6, "swap_total_gib": 4.0, "swap_used_percent": 0.0}
+INFO     whatsup.agent: [step 1] system_probe(aspect='cpu') -> {"aspect": "cpu", "logical_cpus": 32, "load_1m": 2.83, "load_5m": 0.64, "load_15m": 0.24, "load_per_cpu_1m": 0.09, "cpu_percent": 30.7}
+INFO     whatsup.agent: [step 1] system_probe(aspect='disk') -> {"aspect": "disk", "path": "/", "total_gib": 1006.85, "free_gib": 943.36, "used_percent": 1.3}
+INFO     whatsup.agent: [step 1] system_probe(aspect='processes') -> {"aspect": "processes", "top_by_memory": [{"pid": 11651, "name": "llama-server", "rss_mib": 4004.5}, {"pid": 2711, "name": "MainThread", "rss_mib": 980.0}, {"pid": 2348, "name": "MainThread", "rss_mib": 495.0}, {"pid": 2265, "name": "MainThread", "rss_mib": 169.0}, {"pid": 2342, "name": "MainThread", "rss_mib": 158.0}]}
+INFO     whatsup.agent: answer after 2 model call(s) and 4 tool call(s) in 39.9 s
+The machine is slow primarily because the `llama-server` process is consuming a massive amount of RAM (over 4GB) and holding up other processes to high memory usage, even though disk and CPU load are low. My concrete action is to restart the `llama-server` service so that the large memory allocation is freed and system performance returns to normal.
 ```
 <!-- example-run:end -->
 

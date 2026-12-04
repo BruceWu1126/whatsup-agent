@@ -7,7 +7,7 @@ name = "whatsup-agent"
 # Single source of truth for the version. Change it with
 #   uv version --bump patch|minor|major
 # never by hand; the package reads it back at runtime (whatsup --version).
-version = "0.1.1"
+version = "0.2.0"
 description = "Ask a local LLM (Ollama) why your machine is slow; answers are grounded in real system measurements obtained through tool calling."
 readme = "README.md"
 # SPDX licence expression (PEP 639): tools read it from the wheel's metadata.
